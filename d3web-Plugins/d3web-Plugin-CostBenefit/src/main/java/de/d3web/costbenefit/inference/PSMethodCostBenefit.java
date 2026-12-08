@@ -211,6 +211,9 @@ public class PSMethodCostBenefit extends PSMethodAdapter implements SessionObjec
 		CostBenefitCaseObject sessionObject = copy.getSessionObject(this);
 		initializeSearchModelTo(sessionObject, targets);
 		SearchModel searchModel = sessionObject.getSearchModel();
+		// the search model is also the one of the session itself, as for a search without open cb init q containers,
+		// e.g. to provide the selected target (see ExpertMode#getCurrentTarget()) and the progress of the search
+		caseObject.setSearchModel(searchModel);
 		for (QContainer qContainer : openCBInitQContainerPath) {
 			CostBenefitUtil.setNormalValues(copy, qContainer, this);
 			StateTransition transition = StateTransition.getStateTransition(qContainer);

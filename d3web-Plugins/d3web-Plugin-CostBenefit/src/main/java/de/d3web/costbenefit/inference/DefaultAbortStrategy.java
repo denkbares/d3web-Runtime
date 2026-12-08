@@ -21,6 +21,7 @@ package de.d3web.costbenefit.inference;
 import de.d3web.core.session.Session;
 import de.d3web.core.session.SessionObjectSource;
 import de.d3web.core.session.blackboard.SessionObject;
+import de.d3web.costbenefit.blackboard.DerivedSession;
 import de.d3web.costbenefit.inference.DefaultAbortStrategy.DefaultAbortStrategySessionObject;
 import de.d3web.costbenefit.model.Path;
 import de.d3web.costbenefit.model.SearchModel;
@@ -90,7 +91,7 @@ public class DefaultAbortStrategy implements AbortStrategy, SessionObjectSource<
 
 	@Override
 	public void init(SearchModel model) {
-		DefaultAbortStrategySessionObject sessionObject = model.getSession().getSessionObject(this);
+		DefaultAbortStrategySessionObject sessionObject = getSessionObject(model.getSession());
 		sessionObject.steps = 0;
 		sessionObject.model = model;
 		sessionObject.abort = false;
@@ -100,12 +101,12 @@ public class DefaultAbortStrategy implements AbortStrategy, SessionObjectSource<
 	public void initContinued(SearchModel model) {
 		init(model);
 		// the continued search keeps counting the steps calculated so far
-		model.getSession().getSessionObject(this).steps = model.getRunningSteps();
+		getSessionObject(model.getSession()).steps = model.getRunningSteps();
 	}
 
 	@Override
 	public void nextStep(Path path, Session session) throws AbortException {
-		DefaultAbortStrategySessionObject sessionObject = session.getSessionObject(this);
+		DefaultAbortStrategySessionObject sessionObject = getSessionObject(session);
 		sessionObject.steps++;
 		sessionObject.model.setRunningSteps(sessionObject.steps);
 		if (isAbortReached(sessionObject) || AbortStrategy.isPropagationTerminated(session)) {
@@ -126,7 +127,7 @@ public class DefaultAbortStrategy implements AbortStrategy, SessionObjectSource<
 	 * @created 23.02.2012
 	 */
 	public void abort(Session session) {
-		DefaultAbortStrategySessionObject sessionObject = session.getSessionObject(this);
+		DefaultAbortStrategySessionObject sessionObject = getSessionObject(session);
 		sessionObject.abort = true;
 	}
 
@@ -139,7 +140,7 @@ public class DefaultAbortStrategy implements AbortStrategy, SessionObjectSource<
 	 * @created 23.02.2012
 	 */
 	public long getSteps(Session session) {
-		return session.getSessionObject(this).steps;
+		return getSessionObject(session).steps;
 	}
 
 	/**
@@ -149,13 +150,24 @@ public class DefaultAbortStrategy implements AbortStrategy, SessionObjectSource<
 	 * @created 23.02.2012
 	 */
 	public boolean isAnyTargetReached(Session session) {
-		DefaultAbortStrategySessionObject sessionObject = session.getSessionObject(this);
+		DefaultAbortStrategySessionObject sessionObject = getSessionObject(session);
 		if (sessionObject.model != null) {
 			return sessionObject.model.isAnyTargetReached();
 		}
 		else {
 			return false;
 		}
+	}
+
+	/**
+	 * Returns the session object of the root session of the specified session. A search may be performed on a copy of
+	 * the session (e.g. with the open CB init test steps applied, see {@link DerivedSession}), so the search model is
+	 * initialized with the copied session, while the search algorithm may notify the steps with the original session.
+	 * Using the root session, the steps of a search are always counted for the search model it has been initialized
+	 * with.
+	 */
+	private DefaultAbortStrategySessionObject getSessionObject(Session session) {
+		return DerivedSession.getRootSession(session).getSessionObject(this);
 	}
 
 	@Override
